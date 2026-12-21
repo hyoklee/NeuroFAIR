@@ -156,6 +156,11 @@ Same trial-time windows, fixed run against the 2022 file:
   9,383 ms. `init_input_cells` then adds the 250 ms `Equilibration Duration`
   (`Input_Configuration.yaml`), which gives the logged 28.0 to 9,633.0 ms.
 
+- **Untested: `n_trials` above 1 may misplace later trials.** Trials 1 and 2
+  are stored at absolute times (gid 0's trial 1 spans 9,443 to 19,078 ms), yet
+  `merge_spiketrain_trials` adds the preceding trial durations again. Read from
+  the code only; no run with `n_trials` > 1 has been made.
+
 ## Reproduce
 
 ```bash

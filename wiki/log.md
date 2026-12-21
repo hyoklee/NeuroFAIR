@@ -1,4 +1,7 @@
 # Wiki Log
+## [2026-12-21] query | Possible double offset for `n_trials` > 1 (untested)
+The cells file stores STIM trials 1 and 2 at absolute times, and `merge_spiketrain_trials` adds `sum(trial_duration[:i])` on top, so later trials may land one or two durations late. Code reading only; the default `n_trials=1` runs are unaffected. Noted in [miv_vista_clio_agent_inkling.md](miv_vista_clio_agent_inkling.md).
+
 ## [2026-12-21] query | Why the log reports 220 STIM gid 0 spikes when the cells file holds 614
 The `Input Spikes A Diag` namespace stores three trials per gid (`Trial Index` 0–2, `Trial Duration` 9678 ms); gid 0 has 220 + 200 + 194 = 614 spikes. `run-network` defaults to `n_trials=1`, so `merge_spiketrain_trials` plays only trial 0 (220 spikes, −222 to 9,383 ms), and `init_input_cells` adds the 250 ms `Equilibration Duration`, giving the logged 28.0 to 9,633.0 ms. No discrepancy. Updated [miv_vista_clio_agent_inkling.md](miv_vista_clio_agent_inkling.md).
 

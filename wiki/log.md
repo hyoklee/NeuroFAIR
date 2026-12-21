@@ -1,4 +1,7 @@
 # Wiki Log
+## [2026-12-21] run | `merge_spiketrain_trials` double-offsets trials when `n_trials` > 1
+Called the installed function on the `Input Spikes A Diag` trains for gids 0 and 1. With `n_trials=2` the merged train has a silent gap of about one trial duration (gid 0: 9,383 to 19,121 ms; gid 1: 9,283 to 19,117 ms); with `n_trials=3` a second gap follows (gid 0: 28,756 to 38,490 ms) and the train ends near 48,100 ms instead of 28,800 ms. The stored trains have no gap above 286/339 ms. Cause: the file stores later trials at absolute times and the merge adds `sum(trial_duration[:i])` again. Function-level test only, no simulation; default `n_trials=1` runs are unaffected. Updated [miv_vista_clio_agent_inkling.md](miv_vista_clio_agent_inkling.md).
+
 ## [2026-12-21] query | Possible double offset for `n_trials` > 1 (untested)
 The cells file stores STIM trials 1 and 2 at absolute times, and `merge_spiketrain_trials` adds `sum(trial_duration[:i])` on top, so later trials may land one or two durations late. Code reading only; the default `n_trials=1` runs are unaffected. Noted in [miv_vista_clio_agent_inkling.md](miv_vista_clio_agent_inkling.md).
 

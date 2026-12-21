@@ -156,10 +156,14 @@ Same trial-time windows, fixed run against the 2022 file:
   9,383 ms. `init_input_cells` then adds the 250 ms `Equilibration Duration`
   (`Input_Configuration.yaml`), which gives the logged 28.0 to 9,633.0 ms.
 
-- **Untested: `n_trials` above 1 may misplace later trials.** Trials 1 and 2
-  are stored at absolute times (gid 0's trial 1 spans 9,443 to 19,078 ms), yet
-  `merge_spiketrain_trials` adds the preceding trial durations again. Read from
-  the code only; no run with `n_trials` > 1 has been made.
+- **`n_trials` above 1 misplaces later trials** (tested 2026-12-21 by calling
+  `merge_spiketrain_trials` on the stored trains; no simulation run). Trials 1
+  and 2 are stored at absolute times, and the merge adds the preceding trial
+  durations again. For gid 0 the stored train has no gap above 286 ms, but with
+  `n_trials=2` the merged train jumps from 9,383 to 19,121 ms, and with
+  `n_trials=3` it jumps again from 28,756 to 38,490 ms and ends at 48,139 ms
+  instead of 28,783 ms. Each later trial starts one trial duration (9,678 ms)
+  late per preceding trial. Runs with the default `n_trials=1` are unaffected.
 
 ## Reproduce
 

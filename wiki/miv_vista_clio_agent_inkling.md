@@ -138,11 +138,21 @@ Same trial-time windows, fixed run against the 2022 file:
   absolute (trial time −50 ms). `--tstop 1000` and `1250` ran to 1250 and
   1500 ms absolute, written in three segments (500, 1000, end), which gives
   3 entries per STIM gid and `Trial Duration` values 1250/1500 and 1500/1750.
-- **Not checked:** whether the recorded STIM spikes equal the input trains gid
-  by gid, and whether the write segments overlap (which would double-count).
-  `vista/bin/miv_stim_gid_check.py <workspace> <jobid>` does both; it has not
-  run yet because the login node's 100-process cap (threads count, and the
-  interactive session holds about 92) blocked every command after the job.
+- **Recorded STIM spikes equal the input trains, gid by gid** (checked
+  2026-12-21 with `vista/bin/miv_stim_gid_check.py <workspace> 1254817`,
+  workspace `$SCRATCH/clio-test/miv-ws-1249975`). All 10 gids match the input
+  spikes before the end time: 43 of 43 (t < −50 ms) at `--tstop 200`, 262 of 262
+  (t < 1000 ms) at `--tstop 1000`, 310 of 310 (t < 1250 ms) at `--tstop 1250`.
+- **The write segments do not overlap.** Recorded and unique spike counts are
+  equal in every run, so nothing is double-counted.
+- **A time shift does not explain the 2022 mismatch.** Of the 662 unique STIM
+  spikes in the 2022 file, 15 appear in the input trains at offset 0, 14 at
+  +250 ms and 11 at −250 ms.
+- **Open:** the cells file holds 614 input spikes for gid 0 (−222 to
+  28,783 ms), while the run log reports a train of length 220 (28.0 to
+  9,633.0 ms). The 28.0 start fits a +250 ms shift of −222; the length and end
+  are unexplained. All recorded spikes fall below 1,250 ms, so the comparison
+  above is not affected.
 
 ## Reproduce
 

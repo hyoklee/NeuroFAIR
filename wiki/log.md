@@ -1,4 +1,7 @@
 # Wiki Log
+## [2026-12-21] query | Why the log reports 220 STIM gid 0 spikes when the cells file holds 614
+The `Input Spikes A Diag` namespace stores three trials per gid (`Trial Index` 0–2, `Trial Duration` 9678 ms); gid 0 has 220 + 200 + 194 = 614 spikes. `run-network` defaults to `n_trials=1`, so `merge_spiketrain_trials` plays only trial 0 (220 spikes, −222 to 9,383 ms), and `init_input_cells` adds the 250 ms `Equilibration Duration`, giving the logged 28.0 to 9,633.0 ms. No discrepancy. Updated [miv_vista_clio_agent_inkling.md](miv_vista_clio_agent_inkling.md).
+
 ## [2026-12-21] run | STIM gid check on job 1254817: recorded spikes equal the input trains
 `vista/bin/miv_stim_gid_check.py` on workspace `miv-ws-1249975`: for all 10 STIM gids the recorded spikes equal the `Input Spikes A Diag` trains before the end time (43/43 at tstop 200, 262/262 at 1000, 310/310 at 1250), and recorded equals unique in every run, so the write segments do not double-count. Only 15 of the 662 unique 2022 STIM spikes appear in the input trains (14 at +250 ms, 11 at −250 ms), so no time shift reconciles the 2022 file. Open: the input holds 614 spikes for gid 0 (−222 to 28,783 ms) but the run log reports length 220 (28.0 to 9,633.0 ms). Updated [miv_vista_clio_agent_inkling.md](miv_vista_clio_agent_inkling.md).
 

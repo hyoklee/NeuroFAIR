@@ -148,11 +148,13 @@ Same trial-time windows, fixed run against the 2022 file:
 - **A time shift does not explain the 2022 mismatch.** Of the 662 unique STIM
   spikes in the 2022 file, 15 appear in the input trains at offset 0, 14 at
   +250 ms and 11 at −250 ms.
-- **Open:** the cells file holds 614 input spikes for gid 0 (−222 to
-  28,783 ms), while the run log reports a train of length 220 (28.0 to
-  9,633.0 ms). The 28.0 start fits a +250 ms shift of −222; the length and end
-  are unexplained. All recorded spikes fall below 1,250 ms, so the comparison
-  above is not affected.
+- **The 614 vs 220 spike counts for gid 0 are consistent** (resolved
+  2026-12-21). The cells file stores three trials per gid (`Trial Index` 0, 1,
+  2; `Trial Duration` 9678 ms each); for gid 0 they hold 220, 200 and 194
+  spikes, 614 in total. `run-network` defaults to `n_trials=1`, so
+  `merge_spiketrain_trials` keeps only trial 0: 220 spikes from −222 to
+  9,383 ms. `init_input_cells` then adds the 250 ms `Equilibration Duration`
+  (`Input_Configuration.yaml`), which gives the logged 28.0 to 9,633.0 ms.
 
 ## Reproduce
 

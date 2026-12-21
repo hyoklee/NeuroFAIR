@@ -32,6 +32,8 @@ All per-cell data uses the NeuroH5 cell-attribute layout (`Cell Index` / `Attrib
 | PVBC | 106 | 4,202 |
 | OLM | 44 | 217 |
 
+STIM and PVBC have two entries per gid and `Trial Duration` takes the values 750 and 1000, so the file holds **two appended runs**, not one trial (checked 2026-12-20). Spikes inside trial time [−250, −50): STIM 175, PYR 23, PVBC 1,099, OLM 90. The current Vista runs record none; see [miv_vista_clio_agent_inkling.md](miv_vista_clio_agent_inkling.md).
+
 Spike times (ms) include the pre-trial equilibration window. OLM spikes range from −244.15 to 220.95 ms. STIM cells are flagged `artificial = 1`.
 
 ## Intracellular soma traces (`/Populations/<pop>/Intracellular soma*/{t, v}`)

@@ -1,4 +1,7 @@
 # Wiki Log
+## [2026-12-19] agent | CLIO agent + ALCF Inkling runs Microcircuit_Small on a Vista compute node (job 1249975)
+`clio-agent` (`develop` `2016ac4ef`) with `argonne_tara/inkling-bf16` ran one headless turn on a `gg` node: sourced `env_miv.sh`, ran `mpirun -n 16 run-network` (tstop 200, dt 0.025, Globus-downloaded Microcircuit_Small inputs), compared with `h5diff`, wrote a report. Output is **bit-identical** to Vista native run 1090324 (2026-10-22); the job's independent check agrees. Turn: 549 s, 706k input tokens. Neither this run nor run 1090324 contains a `Spike Events` group, so the 2022 reference (662/45/4,202/217 spikes over 750 ms) is not reproduced; the agent reported the gap instead of inventing counts. Created [miv_vista_clio_agent_inkling.md](miv_vista_clio_agent_inkling.md); updated `index.md`.
+
 ## [2026-11-05] link | tmap sibling wiki
 Added a Related wikis section to `index.md` pointing to [tmap](https://github.com/hyoklee/tmap), which ingests the PhysioNet TARGET-MAP HDF5 dataset with CLIO CAE (PR #1331 https sources) on Polaris. tmap's `wiki/neurofair.md` records which NeuroFAIR findings carry over: the VOL is the only CTE read path, #470 (tier-read slowdown) was fixed on 2026-07-15, and page cache vs RAM tier for small data.
 

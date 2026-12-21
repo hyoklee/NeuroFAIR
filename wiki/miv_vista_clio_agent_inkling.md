@@ -156,14 +156,47 @@ Same trial-time windows, fixed run against the 2022 file:
   9,383 ms. `init_input_cells` then adds the 250 ms `Equilibration Duration`
   (`Input_Configuration.yaml`), which gives the logged 28.0 to 9,633.0 ms.
 
-- **`n_trials` above 1 misplaces later trials** (tested 2026-12-21 by calling
-  `merge_spiketrain_trials` on the stored trains; no simulation run). Trials 1
-  and 2 are stored at absolute times, and the merge adds the preceding trial
-  durations again. For gid 0 the stored train has no gap above 286 ms, but with
-  `n_trials=2` the merged train jumps from 9,383 to 19,121 ms, and with
-  `n_trials=3` it jumps again from 28,756 to 38,490 ms and ends at 48,139 ms
-  instead of 28,783 ms. Each later trial starts one trial duration (9,678 ms)
-  late per preceding trial. Runs with the default `n_trials=1` are unaffected.
+- **`n_trials` above 1 misplaces later trials**: found by calling
+  `merge_spiketrain_trials` on the stored trains, then confirmed end to end
+  ([job 1256532](#two-trial-run-job-1256532-2026-12-21)).
+
+## Two-trial run (job 1256532, 2026-12-21)
+
+`vista/bin/miv_small_ntrials.slurm` ran the corrected-namespace config with
+`n_trials=2` and `--tstop 9678` (the stored trial duration) on a `gg` node,
+16 ranks: 19,856 ms simulated in 1,509.9 s, job elapsed 34 min 24 s.
+`run-network` has **no `--n-trials` option**, so `vista/bin/miv_run_ntrials.py`
+wraps it and passes `n_trials` to `Env`. A plain `run-network` call therefore
+always uses one trial and cannot reach this bug.
+
+**The second trial's stimulus arrives one trial duration late.** Checked with
+`vista/bin/miv_ntrials_check.py <workspace> <results dir> 9678`:
+
+| Check | Result |
+|---|---|
+| Log line for gid 0 | train of length 420 (28.0 to 29,006.0 ms); stored trial 1 ends at 19,078 ms |
+| STIM spikes recorded | 2,071 |
+| Predicted if trial 1 is shifted by a further 9,678 ms | 2,071; all 10 gids match spike for spike |
+| Predicted if stored times are kept | 3,958; no gid matches |
+| STIM population silent | 9,678 to 19,359 ms absolute (gid 0: 9,633 to 19,371 ms) |
+
+The network follows the stimulus, so it is nearly silent for half the run:
+
+| Population | Total | Before 9,678 ms | 9,678 to 19,359 ms | From 19,359 ms |
+|---|---|---|---|---|
+| PYR | 2,161 | 2,069 | 4 | 88 |
+| PVBC | 19,930 | 18,977 | 71 | 882 |
+| OLM | 11,076 | 10,470 | 72 | 534 |
+
+- **Cause:** the cells file stores trials 1 and 2 at absolute times, and
+  `merge_spiketrain_trials` adds `sum(trial_duration[:i])` again.
+- **The output's trial metadata is also inconsistent across write segments.**
+  The first 500 ms segment is split at 250 ms into trials 0 and 1 with
+  `Trial Duration` 9928. Every later segment labels all spikes trial 1 with
+  `Trial Duration` 20106 (the whole run plus equilibration), so stored times
+  run from about −19,800 to −550 ms. Absolute time has to be rebuilt per
+  segment as `t + 250 + sum(Trial Duration[:trial])`; that reconstruction is
+  what gives the exact match above. Not traced in the code.
 
 ## Reproduce
 

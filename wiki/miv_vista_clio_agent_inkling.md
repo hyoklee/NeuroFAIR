@@ -10,6 +10,9 @@ duplicate an earlier result?
 **Answer: yes for the earlier Vista run (bit-identical), not comparable to the
 2022 reference file.** The run writes no spike events because the stimulus is
 never loaded ([cause below](#why-there-are-no-spike-events-2026-121920)).
+Correcting the namespace brings the spikes back, but the 2022 file used a
+different stimulus
+([job 1254817](#confirmation-run-with-the-corrected-namespace-job-1254817-2026-12-20)).
 
 ## Setup
 
@@ -88,18 +91,58 @@ Consequences:
 - Every Vista run of this recipe (jobs 1088353–1090324 and 1249975) simulated an
   **unstimulated** network. Their `h5diff` agreement is real but only shows that
   resting voltage traces and LFP are deterministic.
-- The 2022 file holds **two appended runs** (STIM and PVBC have 2 entries per
-  gid; `Trial Duration` values 750 and 1000), so its totals are not the counts
-  of one 750 ms run.
+- The 2022 file has 2 entries per gid for STIM and PVBC and `Trial Duration`
+  values 750 and 1000. This was first read as two appended runs. Job 1254817
+  shows one run writes one entry per segment, so it is more likely **one run
+  written in two segments** (the pattern matches `--tstop 500`: writes at 500
+  and 750 ms absolute, last spike at trial time 500 ms).
 - The ares case-7 note that "`tstop=200` ends before the first STIM spike" is a
   separate effect on a different input file.
 
-**Fix to test (not yet run):** set `namespace: Input Spikes A Diag` in a copy of
-the config, or restore the arena/stimulus suffix in `init_input_cells`.
-`vista/bin/miv_small_spikes.slurm` does the config variant at tstop 200 and 750
-and compares spikes per gid with the 2022 file via `vista/bin/miv_spike_check.py`.
-It could not be submitted on 2026-12-20: login1 caps a user at 100 processes
-and the interactive session held 99, so the `sbatch` wrapper could not fork.
+## Confirmation run with the corrected namespace (job 1254817, 2026-12-20)
+
+`vista/bin/miv_small_spikes.slurm` re-ran the same command on a `gg` node with a
+config copy whose STIM namespace is `Input Spikes A Diag`
+(`TSTOPS="200 1000 1250"`), then compared spikes with
+`vista/bin/miv_spike_check.py`. **The fix restores the stimulus and the network
+spikes. It does not reproduce the 2022 file.**
+
+| Run | STIM | PYR | PVBC | OLM | Peak soma v PYR / PVBC / OLM (mV) | Simulation time |
+|---|---|---|---|---|---|---|
+| unfixed, `--tstop 200` (agent run) | 0 | 0 | 0 | 0 | −58.0 / −65.0 / −66.0 | 15.9 s |
+| fixed, `--tstop 200` | 43 | 41 | 411 | 230 | 35.6 / 52.4 / 18.1 | 15.1 s |
+| fixed, `--tstop 1000` | 262 | 246 | 2,391 | 1,461 | 37.1 / 53.3 / 18.9 | 97.6 s |
+| fixed, `--tstop 1250` | 310 | 312 | 2,893 | 1,762 | 38.1 / 53.3 / 18.9 | 116.8 s |
+| 2022 reference | 662 | 45 | 4,202 | 217 | 25.7 / 52.2 / 18.8 | n/a |
+
+Each fixed run logs one `Initializing stimulus population STIM` line and
+`Spike train for STIM gid 0 is of length 220 (28.0 : 9633.0 ms)`.
+
+Same trial-time windows, fixed run against the 2022 file:
+
+| Population | 2022, [−250, −50) | fixed, [−250, −50) | 2022, [−250, 500) | fixed `--tstop 1000`, [−250, 500) |
+|---|---|---|---|---|
+| STIM | 175 | 43 | 660 | 161 |
+| PYR | 23 | 41 | 45 | 168 |
+| PVBC | 1,099 | 411 | 4,202 | 1,559 |
+| OLM | 90 | 230 | 217 | 860 |
+
+- **The 2022 file was driven by a different stimulus.** STIM cells only replay
+  their input trains, so the same input would give the same STIM spikes. The
+  2022 file has about 4× as many STIM spikes in both windows, and only 15 of its
+  662 STIM spikes fall within 0.05 ms of a spike in the fixed `--tstop 1000`
+  run. No per-gid train is identical in any population.
+- **The cells file therefore cannot reproduce the 2022 result**, whatever the
+  code version: its only STIM namespace is `Input Spikes A Diag`.
+- **`--tstop` is not handled uniformly.** `--tstop 200` stopped at 200 ms
+  absolute (trial time −50 ms). `--tstop 1000` and `1250` ran to 1250 and
+  1500 ms absolute, written in three segments (500, 1000, end), which gives
+  3 entries per STIM gid and `Trial Duration` values 1250/1500 and 1500/1750.
+- **Not checked:** whether the recorded STIM spikes equal the input trains gid
+  by gid, and whether the write segments overlap (which would double-count).
+  `vista/bin/miv_stim_gid_check.py <workspace> <jobid>` does both; it has not
+  run yet because the login node's 100-process cap (threads count, and the
+  interactive session holds about 92) blocked every command after the job.
 
 ## Reproduce
 

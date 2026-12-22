@@ -95,7 +95,9 @@ Consequences:
   values 750 and 1000. This was first read as two appended runs. Job 1254817
   shows one run writes one entry per segment, so it is more likely **one run
   written in two segments** (the pattern matches `--tstop 500`: writes at 500
-  and 750 ms absolute, last spike at trial time 500 ms).
+  and 750 ms absolute, last spike at trial time 500 ms). The code trace agrees:
+  `--tstop 500` gives `Trial Duration` 750 for the first segment and 1000 for
+  the second ([trace](#where-the-trial-metadata-goes-wrong-traced-2026-12-22)).
 - The ares case-7 note that "`tstop=200` ends before the first STIM spike" is a
   separate effect on a different input file.
 
@@ -138,6 +140,8 @@ Same trial-time windows, fixed run against the 2022 file:
   absolute (trial time −50 ms). `--tstop 1000` and `1250` ran to 1250 and
   1500 ms absolute, written in three segments (500, 1000, end), which gives
   3 entries per STIM gid and `Trial Duration` values 1250/1500 and 1500/1750.
+  Cause: `env.tstop` is overwritten after the first write segment
+  ([trace below](#where-the-trial-metadata-goes-wrong-traced-2026-12-22)).
 - **Recorded STIM spikes equal the input trains, gid by gid** (checked
   2026-12-21 with `vista/bin/miv_stim_gid_check.py <workspace> 1254817`,
   workspace `$SCRATCH/clio-test/miv-ws-1249975`). All 10 gids match the input
@@ -196,7 +200,52 @@ The network follows the stimulus, so it is nearly silent for half the run:
   `Trial Duration` 20106 (the whole run plus equilibration), so stored times
   run from about −19,800 to −550 ms. Absolute time has to be rebuilt per
   segment as `t + 250 + sum(Trial Duration[:trial])`; that reconstruction is
-  what gives the exact match above. Not traced in the code.
+  what gives the exact match above.
+
+### Where the trial metadata goes wrong (traced 2026-12-22)
+
+Read from the installed `miv_simulator` (`network.py` `run`, `utils/io.py`
+`spikeout` and `recsout`, `utils/utils.py` `get_trial_time_ranges`); every
+prediction below matches the files from jobs 1254817 and 1256532. There are
+two independent defects, both in how each write segment is labelled.
+
+1. **`env.tstop` changes meaning after the first segment.** `run` computes the
+   total `tstop = (env.tstop + equilibration) * n_trials` and builds the
+   checkpoint segments from it. At the end of every loop pass it executes
+   `env.tstop = env.simtime.tstop`, and `simtime.tstop` is that total. So
+   `env.tstop` is the per-trial `--tstop` during the first segment and the whole
+   run length afterwards. `spikeout` and `recsout` write
+   `Trial Duration = env.tstop + equilibration`, which gives:
+
+   | Run | First segment | Later segments |
+   |---|---|---|
+   | `--tstop 1000`, 1 trial | 1250 | 1500 |
+   | `--tstop 1250`, 1 trial | 1500 | 1750 |
+   | `--tstop 9678`, 2 trials | 9928 | 20106 |
+   | `--tstop 500`, 1 trial (2022 file pattern) | 750 | 1000 |
+
+2. **Trial boundaries come from the time recorded so far, not from the trial
+   length.** `spikeout` calls `get_trial_time_ranges(env.t_rec, n_trials)`,
+   which cuts the span of `t_rec` into `n_trials` equal parts. `t_rec` holds
+   0 to the current time (it is only cleared with `--checkpoint-clear-data`).
+   In the first segment the span is 0 to 500 ms, so the boundary is 250 ms.
+   In segment k the boundary is at half the current time, which is always
+   before that segment's spikes, so they are all labelled trial 1. The true
+   boundary, 9,928 ms, is never used. With `--checkpoint-clear-data` each
+   segment would instead be cut in half.
+
+The same overwrite explains the `--tstop` behaviour above. The loop runs each
+segment to `min(segment end, env.tstop)`. For `--tstop 200` the only segment
+ends at 450 ms, above `env.tstop` = 200, so the run stops at 200 ms and never
+simulates the last 250 ms. For `--tstop 1000` the first segment (500 ms) is
+below 1000, and `env.tstop` is then raised to 1250, so the run completes. A
+run is cut short by the equilibration duration whenever `--tstop` is at most
+250 ms; from 251 to 500 ms the overwrite happens in time and it completes.
+
+With one trial the stored spike times are still correct: the time shift only
+uses the durations of preceding trials, and there are none. Only the
+`Trial Duration` attribute is wrong (too large by 250 ms after the first
+segment). With more than one trial both the labels and the times are wrong.
 
 ## Reproduce
 

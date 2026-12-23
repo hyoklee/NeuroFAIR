@@ -247,6 +247,11 @@ uses the durations of preceding trials, and there are none. Only the
 `Trial Duration` attribute is wrong (too large by 250 ms after the first
 segment). With more than one trial both the labels and the times are wrong.
 
+Reported upstream on 2026-12-23 as
+[GazzolaLab/MiV-Simulator#108](https://github.com/GazzolaLab/MiV-Simulator/issues/108),
+together with the `merge_spiketrain_trials` double offset. All three defects
+are still in upstream `main` (`ac7cad8`).
+
 ## Reproduce
 
 ```bash
